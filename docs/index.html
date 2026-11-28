@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Hybrydowy Prognozowania Pogody</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --border:#334155; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:24px 16px; }
+    .wrap { max-width:1180px; margin:0 auto; }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
+    h1 { font-size:1.45rem; }
+    .meta { color:var(--muted); font-size:0.9rem; }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+    .tab { background:var(--card); color:var(--text); border:1px solid var(--border); padding:10px 16px; border-radius:8px; cursor:pointer; font-weight:600; transition:0.15s; }
+    .tab:hover { border-color:var(--accent); }
+    .tab.active { background:var(--accent); color:#0f172a; border-color:var(--accent); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:20px; }
+    .map-img { width:100%; height:auto; border-radius:8px; display:block; background:#f8fafc; }
+    table { width:100%; border-collapse:collapse; font-size:0.95rem; }
+    th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-weight:600; }
+    .spread { color:var(--muted); font-size:0.82rem; margin-left:4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🗺️ Prognoza Hybrydowa Polski (ML + ECMWF / GFS / ICON)</h1>
+      <div class="meta" id="updated">Ładowanie danych...</div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-src="maps/mapa_3dni.png">Plansza 3 dni</button>
+      <button class="tab" data-src="maps/mapa_prognoza_24h.png" id="btn-24">Jutro (+24h)</button>
+      <button class="tab" data-src="maps/mapa_prognoza_48h.png" id="btn-48">Pojutrze (+48h)</button>
+      <button class="tab" data-src="maps/mapa_prognoza_72h.png" id="btn-72">Za 3 dni (+72h)</button>
+    </div>
+
+    <div class="card">
+      <img id="map-view" class="map-img" src="maps/mapa_3dni.png" alt="Mapa prognozy temperatury">
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:1.1rem; margin-bottom:12px;">Prognoza dla miast (średnia dobowa i rozbieżność NWP)</h2>
+      <table>
+        <thead>
+          <tr><th>Miasto</th><th id="th-24">+24h</th><th id="th-48">+48h</th><th id="th-72">+72h</th></tr>
+        </thead>
+        <tbody id="cities-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const bust = Date.now();
+    const img = document.getElementById("map-view");
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        img.src = btn.dataset.src + "?t=" + bust;
+      });
+    });
+
+    fetch("latest.json?t=" + bust)
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById("updated").textContent = "Ostatnia aktualizacja: " + data.updated_at;
+        img.src = "maps/mapa_3dni.png?t=" + bust;
+
+        ["24", "48", "72"].forEach(h => {
+          const d = data.horizons[h].date;
+          document.getElementById("th-" + h).textContent = `+${h}h (${d})`;
+          document.getElementById("btn-" + h).textContent = `+${h}h (${d})`;
+        });
+
+        const tbody = document.getElementById("cities-body");
+        tbody.innerHTML = Object.entries(data.cities).map(([city, vals]) => {
+          const cell = h => `<strong>${vals[h].temp.toFixed(1)} °C</strong><span class="spread">(±${(vals[h].range/2).toFixed(1)}°)</span>`;
+          return `<tr><td><strong>${city}</strong></td><td>${cell("24")}</td><td>${cell("48")}</td><td>${cell("72")}</td></tr>`;
+        }).join("");
+      })
+      .catch(() => {
+        document.getElementById("updated").textContent = "Oczekiwanie na pierwsze uruchomienie GitHub Actions...";
+      });
+  </script>
+</body>
+</html>

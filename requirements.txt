@@ -1,0 +1,9 @@
+requests
+numpy
+pandas
+scipy
+lightgbm
+matplotlib
+cartopy
+shapely
+tzdata

@@ -1,0 +1,428 @@
+import json
+import os
+import time
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import matplotlib
+matplotlib.use("Agg")
+
+import cartopy.crs as ccrs
+import cartopy.feature as cfeature
+import cartopy.io.shapereader as shpreader
+import lightgbm as lgb
+import matplotlib.patheffects as pe
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import requests
+import shapely
+from matplotlib.colors import LinearSegmentedColormap
+from scipy.interpolate import griddata
+
+DOCS_DIR = Path("docs")
+MAPS_DIR = DOCS_DIR / "maps"
+MAPS_DIR.mkdir(parents=True, exist_ok=True)
+
+LATS = np.linspace(48.8, 55.1, 9)
+LONS = np.linspace(13.8, 24.4, 11)
+PUNKTY = [(round(float(la), 3), round(float(lo), 3)) for la in LATS for lo in LONS]
+
+HOURLY_BASE = [
+    "temperature_2m", "relative_humidity_2m", "dew_point_2m",
+    "pressure_msl", "cloud_cover", "wind_speed_10m",
+    "wind_direction_10m", "precipitation", "snow_depth",
+]
+
+OLD_FEATURES = [
+    "temp_anom_today", "temp_anom_lag1", "temp_anom_lag2", "temp_anom_lag3",
+    "temp_diff_24h", "temp_amp",
+    "pressure_mean", "pressure_diff_24h", "pressure_diff_48h",
+    "humidity_mean", "dew_depression", "cloud_mean",
+    "wind_u", "wind_v", "wind_speed_mean",
+    "precip_sum", "snow_depth_mean",
+    "lat", "lon", "elevation", "doy_sin", "doy_cos",
+]
+
+HYBRID_FEATURES = [
+    "ecmwf_fc", "gfs_fc", "icon_fc",
+    "nwp_mean", "nwp_std", "nwp_range",
+    "ecmwf_minus_gfs", "icon_minus_ecmwf",
+    "nwp_anom_mean", "nwp_vs_today", "hist_minus_nwp",
+    "pressure_mean", "pressure_diff_24h",
+    "humidity_mean", "cloud_mean", "wind_u", "wind_v", "snow_depth_mean",
+    "lat", "lon", "elevation", "doy_sin", "doy_cos",
+]
+
+MIASTA = {
+    "Gdańsk":    (54.35, 18.65, -0.05, -0.18, "center", "top"),
+    "Szczecin":  (53.43, 14.55,  0.22, -0.04, "left",   "center"),
+    "Olsztyn":   (53.78, 20.48,  0.00,  0.14, "center", "bottom"),
+    "Białystok": (53.13, 23.16, -0.18,  0.10, "right",  "bottom"),
+    "Poznań":    (52.41, 16.93,  0.00,  0.14, "center", "bottom"),
+    "Warszawa":  (52.23, 21.01,  0.00,  0.14, "center", "bottom"),
+    "Wrocław":   (51.11, 17.04,  0.00,  0.14, "center", "bottom"),
+    "Lublin":    (51.25, 22.57, -0.08,  0.14, "center", "bottom"),
+    "Katowice":  (50.26, 19.02, -0.18,  0.10, "right",  "bottom"),
+    "Kraków":    (50.06, 19.94,  0.16,  0.08, "left",   "bottom"),
+    "Rzeszów":   (50.04, 22.00,  0.00,  0.14, "center", "bottom"),
+    "Zakopane":  (49.30, 19.95,  0.14,  0.14, "left",   "bottom"),
+}
+
+T_MIN_ABS, T_MAX_ABS = -24.0, 36.0
+STOPS_TEMP = [
+    (0.000, "#3b0764"), (0.133, "#312e81"), (0.233, "#1d4ed8"),
+    (0.317, "#0284c7"), (0.367, "#7dd3fc"), (0.400, "#f0f9ff"),
+    (0.467, "#86efac"), (0.567, "#fde047"), (0.700, "#fb923c"),
+    (0.833, "#dc2626"), (1.000, "#7f1d1d"),
+]
+FULL_TEMP_CMAP = LinearSegmentedColormap.from_list("meteo_temp", STOPS_TEMP)
+
+
+def wytnij_palete(vmin: int, vmax: int) -> LinearSegmentedColormap:
+    c0 = np.clip((vmin - T_MIN_ABS) / (T_MAX_ABS - T_MIN_ABS), 0.0, 1.0)
+    c1 = np.clip((vmax - T_MIN_ABS) / (T_MAX_ABS - T_MIN_ABS), 0.0, 1.0)
+    return LinearSegmentedColormap.from_list("slice", FULL_TEMP_CMAP(np.linspace(c0, c1, 256)))
+
+
+def pobierz_paczki(punkty_lista, extra_params, chunk_size=33):
+    url = "https://api.open-meteo.com/v1/forecast"
+    wyniki = []
+    for i in range(0, len(punkty_lista), chunk_size):
+        chunk = punkty_lista[i:i + chunk_size]
+        params = {
+            "latitude":  ",".join(str(p[0]) for p in chunk),
+            "longitude": ",".join(str(p[1]) for p in chunk),
+            "timezone":  "UTC",
+            **extra_params,
+        }
+        for proba in range(1, 6):
+            r = requests.get(url, params=params, timeout=90)
+            if r.status_code == 200:
+                payload = r.json()
+                wyniki.extend([payload] if isinstance(payload, dict) else payload)
+                break
+            if r.status_code == 429:
+                print(f"Limit API (429), czekam 65 s (próba {proba})...")
+                time.sleep(65)
+            else:
+                r.raise_for_status()
+        else:
+            raise RuntimeError("Przekroczono liczbę prób pobierania z Open-Meteo.")
+        time.sleep(1.2)
+    return wyniki
+
+
+def dzienne_nwp(item) -> pd.Series:
+    h = pd.DataFrame(item["hourly"])
+    h["time"] = pd.to_datetime(h["time"])
+    col = [c for c in h.columns if "temperature_2m" in c][0]
+    return h.set_index("time")[col].resample("D").mean()
+
+
+def main():
+    teraz_pl = datetime.now(ZoneInfo("Europe/Warsaw"))
+    czas_str = teraz_pl.strftime("%d.%m.%Y %H:%M")
+    dzis = pd.Timestamp.now("UTC").normalize().tz_localize(None)
+    print(f"Start pipeline'u | {czas_str} | Dzień bazowy UTC: {dzis.strftime('%Y-%m-%d')}")
+
+    with open("models/climate_ref.json", "r", encoding="utf-8") as f:
+        cref = json.load(f)
+
+    m_lat  = np.array([m["lat"] for m in cref["miasta"]])
+    m_lon  = np.array([m["lon"] for m in cref["miasta"]])
+    m_elev = np.array([m["elevation"] for m in cref["miasta"]])
+    m_names = [m["punkt"] for m in cref["miasta"]]
+    norma_map = cref["norma"]
+    trend_map = cref["trend"]
+
+    def oblicz_baze_klimat(lat, lon, elev, data_ts):
+        doy, m, y = str(min(data_ts.dayofyear, 365)), str(data_ts.month), data_ts.year
+        dist = np.hypot(lat - m_lat, lon - m_lon) + 1e-6
+        w = 1.0 / (dist ** 2)
+        w /= w.sum()
+        bazy = np.array([norma_map[p][doy] + trend_map[p][m] * (y - 2015) for p in m_names])
+        elev_idw = np.sum(w * m_elev)
+        return float(np.sum(w * bazy) - 0.0065 * (elev - elev_idw))
+
+    print("[1/4] Pobieram warunki z ostatnich 4 dni...")
+    raw_obs = pobierz_paczki(PUNKTY, {"past_days": 4, "forecast_days": 2, "hourly": ",".join(HOURLY_BASE)})
+    print("[2/4] Pobieram ECMWF IFS...")
+    raw_ecmwf = pobierz_paczki(PUNKTY, {"forecast_days": 5, "hourly": "temperature_2m", "models": "ecmwf_ifs025"})
+    print("[3/4] Pobieram GFS...")
+    raw_gfs = pobierz_paczki(PUNKTY, {"forecast_days": 5, "hourly": "temperature_2m", "models": "gfs_seamless"})
+    print("[4/4] Pobieram ICON...")
+    raw_icon = pobierz_paczki(PUNKTY, {"forecast_days": 5, "hourly": "temperature_2m", "models": "icon_seamless"})
+
+    nwp_ecmwf_d = [dzienne_nwp(x) for x in raw_ecmwf]
+    nwp_gfs_d   = [dzienne_nwp(x) for x in raw_gfs]
+    nwp_icon_d  = [dzienne_nwp(x) for x in raw_icon]
+
+    bazowe_cechy = []
+    doy_today = min(dzis.dayofyear, 365)
+    d0, d1, d2, d3 = dzis, dzis - pd.Timedelta(days=1), dzis - pd.Timedelta(days=2), dzis - pd.Timedelta(days=3)
+
+    for idx, (lat, lon) in enumerate(PUNKTY):
+        item = raw_obs[idx]
+        elev = float(item.get("elevation", 0.0))
+        h = pd.DataFrame(item["hourly"])
+        h["time"] = pd.to_datetime(h["time"])
+        h = h.set_index("time")
+
+        rad = np.deg2rad(h["wind_direction_10m"])
+        h["wind_u"] = -h["wind_speed_10m"] * np.sin(rad)
+        h["wind_v"] = -h["wind_speed_10m"] * np.cos(rad)
+        h["snow_depth"] = h["snow_depth"].fillna(0.0)
+
+        d = h.resample("D").agg(
+            temp_mean=("temperature_2m", "mean"), temp_max=("temperature_2m", "max"), temp_min=("temperature_2m", "min"),
+            humidity_mean=("relative_humidity_2m", "mean"), dew_point_mean=("dew_point_2m", "mean"),
+            pressure_mean=("pressure_msl", "mean"), cloud_mean=("cloud_cover", "mean"),
+            wind_u=("wind_u", "mean"), wind_v=("wind_v", "mean"),
+            wind_speed_mean=("wind_speed_10m", "mean"), precip_sum=("precipitation", "sum"),
+            snow_depth_mean=("snow_depth", "mean"),
+        )
+
+        b0 = oblicz_baze_klimat(lat, lon, elev, d0)
+        b1 = oblicz_baze_klimat(lat, lon, elev, d1)
+        b2 = oblicz_baze_klimat(lat, lon, elev, d2)
+        b3 = oblicz_baze_klimat(lat, lon, elev, d3)
+        t0 = float(d.loc[d0, "temp_mean"])
+
+        bazowe_cechy.append({
+            "lat": lat, "lon": lon, "elevation": elev, "temp_mean": t0,
+            "temp_anom_today": t0 - b0,
+            "temp_anom_lag1":  float(d.loc[d1, "temp_mean"]) - b1,
+            "temp_anom_lag2":  float(d.loc[d2, "temp_mean"]) - b2,
+            "temp_anom_lag3":  float(d.loc[d3, "temp_mean"]) - b3,
+            "temp_diff_24h":   t0 - float(d.loc[d1, "temp_mean"]),
+            "temp_amp":        float(d.loc[d0, "temp_max"] - d.loc[d0, "temp_min"]),
+            "pressure_mean":   float(d.loc[d0, "pressure_mean"]),
+            "pressure_diff_24h": float(d.loc[d0, "pressure_mean"] - d.loc[d1, "pressure_mean"]),
+            "pressure_diff_48h": float(d.loc[d0, "pressure_mean"] - d.loc[d2, "pressure_mean"]),
+            "humidity_mean":   float(d.loc[d0, "humidity_mean"]),
+            "dew_depression":  t0 - float(d.loc[d0, "dew_point_mean"]),
+            "cloud_mean":      float(d.loc[d0, "cloud_mean"]),
+            "wind_u":          float(d.loc[d0, "wind_u"]),
+            "wind_v":          float(d.loc[d0, "wind_v"]),
+            "wind_speed_mean": float(d.loc[d0, "wind_speed_mean"]),
+            "precip_sum":      float(d.loc[d0, "precip_sum"]),
+            "snow_depth_mean": float(d.loc[d0, "snow_depth_mean"]),
+            "doy_sin":         np.sin(2 * np.pi * doy_today / 365.0),
+            "doy_cos":         np.cos(2 * np.pi * doy_today / 365.0),
+        })
+
+    shp_path = shpreader.natural_earth(resolution="10m", category="cultural", name="admin_0_countries")
+    poland_geom = next(
+        rec.geometry for rec in shpreader.Reader(shp_path).records()
+        if rec.attributes.get("ADM0_A3") == "POL" or rec.attributes.get("NAME") == "Poland"
+    )
+
+    grid_lon = np.linspace(14.0, 24.3, 260)
+    grid_lat = np.linspace(48.9, 55.0, 260)
+    LON, LAT = np.meshgrid(grid_lon, grid_lat)
+    maska_pl = shapely.contains_xy(poland_geom, LON, LAT)
+
+    def styl_tla(ax):
+        ax.set_extent([13.8, 24.4, 48.8, 55.1], crs=ccrs.PlateCarree())
+        ax.set_facecolor("#dbeafe")
+        ax.add_feature(cfeature.LAND.with_scale("10m"), facecolor="#e5e7eb", zorder=0)
+        ax.add_feature(cfeature.BORDERS.with_scale("10m"), edgecolor="#6b7280", linewidth=0.9, zorder=4)
+        ax.add_feature(cfeature.COASTLINE.with_scale("10m"), edgecolor="#4b5563", linewidth=0.9, zorder=4)
+        ax.add_geometries([poland_geom], crs=ccrs.PlateCarree(), facecolor="none", edgecolor="#111827", linewidth=1.7, zorder=5)
+
+    proj = ccrs.LambertConformal(central_longitude=19.2, central_latitude=52.0)
+    halo = [pe.withStroke(linewidth=2.8, foreground="white")]
+
+    dane_map = {}
+    meta_json = {"updated_at": czas_str, "horizons": {}, "cities": {}}
+
+    for lead_days, h in [(1, 24), (2, 48), (3, 72)]:
+        target_date = dzis + pd.Timedelta(days=lead_days)
+        df_g = pd.DataFrame(bazowe_cechy)
+
+        df_g["expected_base_target"] = [
+            oblicz_baze_klimat(r["lat"], r["lon"], r["elevation"], target_date) for _, r in df_g.iterrows()
+        ]
+        df_g["ecmwf_fc"] = [float(s.loc[target_date]) for s in nwp_ecmwf_d]
+        df_g["gfs_fc"]   = [float(s.loc[target_date]) for s in nwp_gfs_d]
+        df_g["icon_fc"]  = [float(s.loc[target_date]) for s in nwp_icon_d]
+
+        b_hist = lgb.Booster(model_file=f"models/lgbm_temp_{h}h.txt")
+        b_hyb  = lgb.Booster(model_file=f"models/lgbm_hybrid_{h}h.txt")
+
+        df_g["pred_hist_ml"]     = b_hist.predict(df_g[OLD_FEATURES]) + df_g["expected_base_target"]
+        nwp_cols = ["ecmwf_fc", "gfs_fc", "icon_fc"]
+        df_g["nwp_mean"]         = df_g[nwp_cols].mean(axis=1)
+        df_g["nwp_std"]          = df_g[nwp_cols].std(axis=1)
+        df_g["nwp_range"]        = df_g[nwp_cols].max(axis=1) - df_g[nwp_cols].min(axis=1)
+        df_g["ecmwf_minus_gfs"]  = df_g["ecmwf_fc"] - df_g["gfs_fc"]
+        df_g["icon_minus_ecmwf"] = df_g["icon_fc"]  - df_g["ecmwf_fc"]
+        df_g["nwp_anom_mean"]    = df_g["nwp_mean"] - df_g["expected_base_target"]
+        df_g["nwp_vs_today"]     = df_g["nwp_mean"] - df_g["temp_mean"]
+        df_g["hist_minus_nwp"]   = df_g["pred_hist_ml"] - df_g["nwp_mean"]
+
+        df_g["pred_correction"]  = b_hyb.predict(df_g[HYBRID_FEATURES])
+        df_g["pred_hybrid"]      = df_g["nwp_mean"] + df_g["pred_correction"]
+
+        pts = np.column_stack([df_g["lon"].values, df_g["lat"].values])
+        Z_t = np.where(maska_pl, griddata(pts, df_g["pred_hybrid"].values, (LON, LAT), method="cubic"), np.nan)
+        Z_r = np.where(maska_pl, np.clip(griddata(pts, df_g["nwp_range"].values, (LON, LAT), method="cubic"), 0, None), np.nan)
+
+        m_vals = {
+            m: {
+                "temp":  round(float(griddata(pts, df_g["pred_hybrid"].values, (mlo, mla), method="cubic")), 1),
+                "range": round(float(griddata(pts, df_g["nwp_range"].values,   (mlo, mla), method="cubic")), 1),
+            }
+            for m, (mla, mlo, *_) in MIASTA.items()
+        }
+        dane_map[h] = {"date": target_date, "Z_t": Z_t, "Z_r": Z_r, "miasta": m_vals, "df": df_g}
+
+        meta_json["horizons"][str(h)] = {
+            "date": target_date.strftime("%d.%m.%Y"),
+            "min_temp": round(float(np.nanmin(Z_t)), 1),
+            "max_temp": round(float(np.nanmax(Z_t)), 1),
+            "avg_spread": round(float(df_g["nwp_range"].mean()), 1),
+            "map_file": f"maps/mapa_prognoza_{h}h.png",
+        }
+        for m, v in m_vals.items():
+            meta_json["cities"].setdefault(m, {})[str(h)] = v
+
+        vmin, vmax = int(np.floor(np.nanmin(Z_t))), int(np.ceil(np.nanmax(Z_t)))
+        if vmax - vmin < 4:
+            vmin -= 1; vmax += 1
+        cmap_h = wytnij_palete(vmin, vmax)
+
+        fig, axes = plt.subplots(1, 2, figsize=(16, 8.0), subplot_kw={"projection": proj}, facecolor="#f8fafc")
+        ax1, ax2 = axes
+        styl_tla(ax1); styl_tla(ax2)
+
+        cf1 = ax1.contourf(LON, LAT, Z_t, levels=np.linspace(vmin, vmax, 33), cmap=cmap_h, transform=ccrs.PlateCarree(), extend="both", zorder=2)
+        ax1.contour(LON, LAT, Z_t, levels=np.arange(vmin, vmax + 1, 1), colors="#0f172a", linewidths=0.45, alpha=0.35, transform=ccrs.PlateCarree(), zorder=3)
+        if vmin < 0 < vmax:
+            ax1.contour(LON, LAT, Z_t, levels=[0.0], colors="#0f172a", linewidths=1.4, linestyles="--", transform=ccrs.PlateCarree(), zorder=3)
+
+        for m, (mla, mlo, dx, dy, ha, va) in MIASTA.items():
+            ax1.plot(mlo, mla, "o", color="#0f172a", markersize=4.5, markeredgecolor="white", markeredgewidth=1.0, transform=ccrs.PlateCarree(), zorder=6)
+            ax1.text(mlo + dx, mla + dy, f"{m}\n{m_vals[m]['temp']:.1f}°C", fontsize=8.5, fontweight="bold", color="#0f172a", ha=ha, va=va, path_effects=halo, transform=ccrs.PlateCarree(), zorder=7)
+
+        ticks_t = np.arange(vmin, vmax + 1, 1 if (vmax - vmin) <= 12 else 2)
+        cb1 = plt.colorbar(cf1, ax=ax1, orientation="horizontal", pad=0.04, fraction=0.048, aspect=30, ticks=ticks_t)
+        cb1.ax.set_xticklabels([f"{int(t)}°" for t in ticks_t], fontsize=9.5, fontweight="bold")
+        cb1.set_label("Prognozowana średnia temperatura dobowa [°C]", fontsize=10, fontweight="bold")
+        ax1.set_title(f"Prognoza Hybrydowa (+{h}h)\nData docelowa: {target_date.strftime('%d.%m.%Y')}", fontsize=12, fontweight="bold", pad=12)
+
+        rmax = int(np.ceil(max(2.0, float(np.nanmax(Z_r)))))
+        cf2 = ax2.contourf(LON, LAT, Z_r, levels=np.linspace(0, rmax, 25), cmap="YlOrRd", transform=ccrs.PlateCarree(), extend="max", zorder=2)
+        for m, (mla, mlo, dx, dy, ha, va) in MIASTA.items():
+            ax2.plot(mlo, mla, "o", color="#0f172a", markersize=3.5, markeredgecolor="white", markeredgewidth=0.8, transform=ccrs.PlateCarree(), zorder=6)
+            ax2.text(mlo + dx, mla + dy, f"±{m_vals[m]['range']/2:.1f}°", fontsize=8, fontweight="bold", color="#0f172a", ha=ha, va=va, path_effects=halo, transform=ccrs.PlateCarree(), zorder=7)
+
+        ticks_r = np.arange(0, rmax + 1, 1 if rmax <= 8 else 2)
+        cb2 = plt.colorbar(cf2, ax=ax2, orientation="horizontal", pad=0.04, fraction=0.048, aspect=30, ticks=ticks_r)
+        cb2.ax.set_xticklabels([f"{int(r)}°" for r in ticks_r], fontsize=9.5, fontweight="bold")
+        cb2.set_label("Rozstęp między ECMWF, GFS i ICON [°C]", fontsize=10, fontweight="bold")
+        ax2.set_title(f"Niepewność modeli NWP (+{h}h)\nŚr. rozstęp w kraju: {df_g['nwp_range'].mean():.1f} °C", fontsize=12, fontweight="bold", pad=12)
+
+        fig.suptitle(f"System Hybrydowy  |  Prognoza +{h}h  |  Wygenerowano: {czas_str}", fontsize=14, fontweight="bold", y=0.98)
+        plt.tight_layout(rect=[0, 0, 1, 0.94])
+        plt.savefig(MAPS_DIR / f"mapa_prognoza_{h}h.png", dpi=180, bbox_inches="tight", facecolor=fig.get_facecolor())
+        plt.close(fig)
+
+    all_min = int(np.floor(min(np.nanmin(dane_map[h]["Z_t"]) for h in [24, 48, 72])))
+    all_max = int(np.ceil(max(np.nanmax(dane_map[h]["Z_t"]) for h in [24, 48, 72])))
+    if all_max - all_min < 4:
+        all_min -= 1; all_max += 1
+    cmap_3d = wytnij_palete(all_min, all_max)
+
+    fig3, axes3 = plt.subplots(1, 3, figsize=(19.5, 7.2), subplot_kw={"projection": proj}, facecolor="#f8fafc")
+    etykiety_dni = {24: "Jutro (+24h)", 48: "Pojutrze (+48h)", 72: "Za 3 dni (+72h)"}
+
+    for ax, h in zip(axes3, [24, 48, 72]):
+        styl_tla(ax)
+        Z_t = dane_map[h]["Z_t"]
+        d_str = dane_map[h]["date"].strftime("%d.%m.%Y")
+        sr_r = dane_map[h]["df"]["nwp_range"].mean()
+
+        cf = ax.contourf(LON, LAT, Z_t, levels=np.linspace(all_min, all_max, 33), cmap=cmap_3d, transform=ccrs.PlateCarree(), extend="both", zorder=2)
+        ax.contour(LON, LAT, Z_t, levels=np.arange(all_min, all_max + 1, 1), colors="#0f172a", linewidths=0.4, alpha=0.35, transform=ccrs.PlateCarree(), zorder=3)
+        if all_min < 0 < all_max:
+            ax.contour(LON, LAT, Z_t, levels=[0.0], colors="#0f172a", linewidths=1.3, linestyles="--", transform=ccrs.PlateCarree(), zorder=3)
+
+        for m, (mla, mlo, dx, dy, ha, va) in MIASTA.items():
+            val = dane_map[h]["miasta"][m]["temp"]
+            ax.plot(mlo, mla, "o", color="#0f172a", markersize=3.8, markeredgecolor="white", markeredgewidth=0.9, transform=ccrs.PlateCarree(), zorder=6)
+            ax.text(mlo + dx, mla + dy, f"{m}\n{val:.1f}°", fontsize=7.5, fontweight="bold", color="#0f172a", ha=ha, va=va, path_effects=halo, transform=ccrs.PlateCarree(), zorder=7)
+
+        ax.set_title(f"{etykiety_dni[h]} — {d_str}\nŚr. rozbieżność NWP: ±{sr_r/2:.1f} °C", fontsize=11.5, fontweight="bold", pad=10)
+
+    ticks_3d = np.arange(all_min, all_max + 1, 1 if (all_max - all_min) <= 14 else 2)
+    cbar_ax = fig3.add_axes([0.22, 0.07, 0.56, 0.032])
+    cb3 = fig3.colorbar(cf, cax=cbar_ax, orientation="horizontal", ticks=ticks_3d)
+    cb3.ax.set_xticklabels([f"{int(t)}°C" for t in ticks_3d], fontsize=10, fontweight="bold")
+    cb3.set_label("Prognozowana średnia temperatura dobowa (wspólna skala dla 3 dni)", fontsize=10.5, fontweight="bold")
+
+    fig3.suptitle(f"Prognoza Hybrydowa na 3 dni (ML + ECMWF/GFS/ICON)  |  Wygenerowano: {czas_str}", fontsize=15, fontweight="bold", y=0.96)
+    plt.subplots_adjust(left=0.02, right=0.98, top=0.86, bottom=0.14, wspace=0.05)
+
+    mapa_3d_path = MAPS_DIR / "mapa_3dni.png"
+    plt.savefig(mapa_3d_path, dpi=180, bbox_inches="tight", facecolor=fig3.get_facecolor())
+    plt.close(fig3)
+
+    with open(DOCS_DIR / "latest.json", "w", encoding="utf-8") as f:
+        json.dump(meta_json, f, ensure_ascii=False, indent=2)
+    print("Zapisano wszystkie 4 mapy i docs/latest.json.")
+
+    webhook_url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+    if webhook_url:
+        pola = []
+        for h, label in [(24, "Jutro (+24h)"), (48, "Pojutrze (+48h)"), (72, "Za 3 dni (+72h)")]:
+            info = meta_json["horizons"][str(h)]
+            pola.append({
+                "name": f"📅 {label} ({info['date']})",
+                "value": f"Zakres: **{info['min_temp']}°C .. {info['max_temp']}°C**\nRozrzut NWP: `±{info['avg_spread']/2:.1f}°C`",
+                "inline": True,
+            })
+
+        min_3d = min(meta_json["horizons"][str(h)]["min_temp"] for h in [24, 48, 72])
+        max_3d = max(meta_json["horizons"][str(h)]["max_temp"] for h in [24, 48, 72])
+        kolor = 0x2563EB if max_3d <= 0 else (0xDC2626 if max_3d >= 26 else 0x16A34A)
+
+        alerty = []
+        if min_3d <= -5.0:
+            alerty.append(f"❄️ Silny mróz w najbliższych 3 dniach (lokalnie do **{min_3d:.1f} °C**)")
+        if max_3d >= 28.0:
+            alerty.append(f"🔥 Fala upałów (lokalnie do **{max_3d:.1f} °C**)")
+        opis = "\n".join(alerty) if alerty else "✅ Świeża aktualizacja prognozy hybrydowej na 3 dni."
+
+        pages_url = os.environ.get("PAGES_URL", "").strip()
+        if pages_url:
+            opis += f"\n\n🌐 **Pełny panel z mapami:** {pages_url}"
+
+        payload = {
+            "username": "System Pogodowy (Hybryda ML)",
+            "embeds": [{
+                "title": f"🗺️ Prognoza Hybrydowa na 3 dni | {czas_str}",
+                "description": opis,
+                "color": kolor,
+                "fields": pola,
+                "image": {"url": "attachment://mapa_3dni.png"},
+                "footer": {"text": "LightGBM MOS + ECMWF IFS / GFS / ICON"},
+            }],
+        }
+
+        with open(mapa_3d_path, "rb") as f:
+            resp = requests.post(
+                webhook_url,
+                data={"payload_json": json.dumps(payload)},
+                files={"file": ("mapa_3dni.png", f, "image/png")},
+                timeout=30,
+            )
+        print("Status wysyłki na Discorda:", resp.status_code)
+    else:
+        print("Pominięto Discorda (brak zmiennej DISCORD_WEBHOOK_URL).")
+
+
+if __name__ == "__main__":
+    main()
