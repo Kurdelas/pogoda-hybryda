@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>System Hybrydowy Prognozowania Pogody</title>
+  <title>Prognoza Tmax Polski (Hybryda IMGW)</title>
   <style>
     :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --border:#334155; }
     * { box-sizing:border-box; margin:0; padding:0; }
@@ -11,6 +11,7 @@
     .wrap { max-width:1180px; margin:0 auto; }
     header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
     h1 { font-size:1.45rem; }
+    .badge { display:inline-block; background:#0284c7; color:#fff; font-size:0.78rem; padding:3px 8px; border-radius:6px; vertical-align:middle; margin-left:8px; }
     .meta { color:var(--muted); font-size:0.9rem; }
     .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
     .tab { background:var(--card); color:var(--text); border:1px solid var(--border); padding:10px 16px; border-radius:8px; cursor:pointer; font-weight:600; transition:0.15s; }
@@ -27,23 +28,23 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>🗺️ Prognoza Hybrydowa Polski (ML + ECMWF / GFS / ICON)</h1>
+      <h1>🌡️ Prognoza Tmax Polski <span class="badge">Kalibracja IMGW</span></h1>
       <div class="meta" id="updated">Ładowanie danych...</div>
     </header>
 
     <div class="tabs">
-      <button class="tab active" data-src="maps/mapa_3dni.png">Plansza 3 dni</button>
+      <button class="tab active" data-src="maps/mapa_3dni.png">Plansza 3 dni (Tmax)</button>
       <button class="tab" data-src="maps/mapa_prognoza_24h.png" id="btn-24">Jutro (+24h)</button>
       <button class="tab" data-src="maps/mapa_prognoza_48h.png" id="btn-48">Pojutrze (+48h)</button>
       <button class="tab" data-src="maps/mapa_prognoza_72h.png" id="btn-72">Za 3 dni (+72h)</button>
     </div>
 
     <div class="card">
-      <img id="map-view" class="map-img" src="maps/mapa_3dni.png" alt="Mapa prognozy temperatury">
+      <img id="map-view" class="map-img" src="maps/mapa_3dni.png" alt="Mapa prognozy temperatury maksymalnej">
     </div>
 
     <div class="card">
-      <h2 style="font-size:1.1rem; margin-bottom:12px;">Prognoza dla miast (średnia dobowa i rozbieżność NWP)</h2>
+      <h2 style="font-size:1.1rem; margin-bottom:12px;">Temperatura maksymalna w dzień (Tmax) i rozbieżność modeli NWP</h2>
       <table>
         <thead>
           <tr><th>Miasto</th><th id="th-24">+24h</th><th id="th-48">+48h</th><th id="th-72">+72h</th></tr>
@@ -68,7 +69,7 @@
     fetch("latest.json?t=" + bust)
       .then(r => r.json())
       .then(data => {
-        document.getElementById("updated").textContent = "Ostatnia aktualizacja: " + data.updated_at;
+        document.getElementById("updated").textContent = "Ostatnia aktualizacja: " + data.updated_at + " | Silnik: LightGBM MOS (IMGW) + ECMWF / GFS / ICON";
         img.src = "maps/mapa_3dni.png?t=" + bust;
 
         ["24", "48", "72"].forEach(h => {
@@ -84,7 +85,7 @@
         }).join("");
       })
       .catch(() => {
-        document.getElementById("updated").textContent = "Oczekiwanie na pierwsze uruchomienie GitHub Actions...";
+        document.getElementById("updated").textContent = "Oczekiwanie na uruchomienie GitHub Actions...";
       });
   </script>
 </body>
