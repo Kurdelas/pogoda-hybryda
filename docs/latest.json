@@ -1,196 +1,285 @@
 {
-  "updated_at": "28.11.2026 21:50",
-  "metric": "Tmax (kalibracja IMGW)",
+  "updated_at": "28.11.2026 22:02",
   "horizons": {
     "24": {
       "date": "29.11.2026",
-      "min_temp": -6.7,
-      "max_temp": 2.6,
-      "avg_spread": 1.5,
-      "map_file": "maps/mapa_prognoza_24h.png"
+      "tmax": {
+        "min": -6.7,
+        "max": 2.6,
+        "avg_spread": 1.5
+      },
+      "tmin": {
+        "min": -13.9,
+        "max": -3.0,
+        "avg_spread": 2.1
+      }
     },
     "48": {
       "date": "30.11.2026",
-      "min_temp": -4.7,
-      "max_temp": 2.6,
-      "avg_spread": 1.2,
-      "map_file": "maps/mapa_prognoza_48h.png"
+      "tmax": {
+        "min": -4.7,
+        "max": 2.6,
+        "avg_spread": 1.2
+      },
+      "tmin": {
+        "min": -13.9,
+        "max": -0.2,
+        "avg_spread": 2.2
+      }
     },
     "72": {
       "date": "01.12.2026",
-      "min_temp": -3.3,
-      "max_temp": 3.9,
-      "avg_spread": 1.4,
-      "map_file": "maps/mapa_prognoza_72h.png"
+      "tmax": {
+        "min": -3.3,
+        "max": 3.9,
+        "avg_spread": 1.4
+      },
+      "tmin": {
+        "min": -10.2,
+        "max": 0.9,
+        "avg_spread": 2.5
+      }
     }
   },
   "cities": {
     "Gdańsk": {
       "24": {
-        "temp": -2.0,
-        "range": 1.0
+        "tmax": -2.0,
+        "tmax_range": 1.0,
+        "tmin": -6.3,
+        "tmin_range": 1.4
       },
       "48": {
-        "temp": -1.7,
-        "range": 0.7
+        "tmax": -1.7,
+        "tmax_range": 0.7,
+        "tmin": -5.0,
+        "tmin_range": 0.9
       },
       "72": {
-        "temp": 0.2,
-        "range": 0.9
+        "tmax": 0.2,
+        "tmax_range": 0.9,
+        "tmin": -5.2,
+        "tmin_range": 2.0
       }
     },
     "Szczecin": {
       "24": {
-        "temp": -1.2,
-        "range": 2.2
+        "tmax": -1.2,
+        "tmax_range": 2.2,
+        "tmin": -6.0,
+        "tmin_range": 1.8
       },
       "48": {
-        "temp": 1.4,
-        "range": 1.1
+        "tmax": 1.4,
+        "tmax_range": 1.1,
+        "tmin": -2.9,
+        "tmin_range": 1.1
       },
       "72": {
-        "temp": 3.1,
-        "range": 1.1
+        "tmax": 3.1,
+        "tmax_range": 1.1,
+        "tmin": -2.3,
+        "tmin_range": 1.1
       }
     },
     "Olsztyn": {
       "24": {
-        "temp": -2.6,
-        "range": 1.0
+        "tmax": -2.6,
+        "tmax_range": 1.0,
+        "tmin": -7.5,
+        "tmin_range": 1.3
       },
       "48": {
-        "temp": -2.7,
-        "range": 1.0
+        "tmax": -2.7,
+        "tmax_range": 1.0,
+        "tmin": -6.8,
+        "tmin_range": 2.0
       },
       "72": {
-        "temp": -1.0,
-        "range": 1.3
+        "tmax": -1.0,
+        "tmax_range": 1.3,
+        "tmin": -6.0,
+        "tmin_range": 1.8
       }
     },
     "Białystok": {
       "24": {
-        "temp": -2.3,
-        "range": 0.7
+        "tmax": -2.3,
+        "tmax_range": 0.7,
+        "tmin": -7.2,
+        "tmin_range": 0.5
       },
       "48": {
-        "temp": -3.2,
-        "range": 0.7
+        "tmax": -3.2,
+        "tmax_range": 0.7,
+        "tmin": -6.9,
+        "tmin_range": 1.7
       },
       "72": {
-        "temp": -1.7,
-        "range": 1.3
+        "tmax": -1.7,
+        "tmax_range": 1.3,
+        "tmin": -7.2,
+        "tmin_range": 2.4
       }
     },
     "Poznań": {
       "24": {
-        "temp": -0.8,
-        "range": 2.2
+        "tmax": -0.8,
+        "tmax_range": 2.2,
+        "tmin": -7.0,
+        "tmin_range": 2.1
       },
       "48": {
-        "temp": 0.8,
-        "range": 0.6
+        "tmax": 0.8,
+        "tmax_range": 0.6,
+        "tmin": -4.2,
+        "tmin_range": 1.8
       },
       "72": {
-        "temp": 1.0,
-        "range": 1.6
+        "tmax": 1.0,
+        "tmax_range": 1.6,
+        "tmin": -5.3,
+        "tmin_range": 2.5
       }
     },
     "Warszawa": {
       "24": {
-        "temp": -1.0,
-        "range": 0.6
+        "tmax": -1.0,
+        "tmax_range": 0.6,
+        "tmin": -6.2,
+        "tmin_range": 1.3
       },
       "48": {
-        "temp": -1.3,
-        "range": 0.9
+        "tmax": -1.3,
+        "tmax_range": 0.9,
+        "tmin": -6.0,
+        "tmin_range": 1.4
       },
       "72": {
-        "temp": 0.3,
-        "range": 2.1
+        "tmax": 0.3,
+        "tmax_range": 2.1,
+        "tmin": -6.5,
+        "tmin_range": 2.3
       }
     },
     "Wrocław": {
       "24": {
-        "temp": -3.0,
-        "range": 2.3
+        "tmax": -3.0,
+        "tmax_range": 2.3,
+        "tmin": -8.0,
+        "tmin_range": 1.4
       },
       "48": {
-        "temp": 0.4,
-        "range": 0.9
+        "tmax": 0.4,
+        "tmax_range": 0.9,
+        "tmin": -6.5,
+        "tmin_range": 1.1
       },
       "72": {
-        "temp": 1.3,
-        "range": 1.5
+        "tmax": 1.3,
+        "tmax_range": 1.5,
+        "tmin": -5.2,
+        "tmin_range": 2.0
       }
     },
     "Lublin": {
       "24": {
-        "temp": -2.0,
-        "range": 0.6
+        "tmax": -2.0,
+        "tmax_range": 0.6,
+        "tmin": -7.9,
+        "tmin_range": 0.9
       },
       "48": {
-        "temp": -2.1,
-        "range": 1.1
+        "tmax": -2.1,
+        "tmax_range": 1.1,
+        "tmin": -7.7,
+        "tmin_range": 2.0
       },
       "72": {
-        "temp": -0.7,
-        "range": 1.7
+        "tmax": -0.7,
+        "tmax_range": 1.7,
+        "tmin": -7.3,
+        "tmin_range": 2.2
       }
     },
     "Katowice": {
       "24": {
-        "temp": -3.7,
-        "range": 3.3
+        "tmax": -3.7,
+        "tmax_range": 3.3,
+        "tmin": -9.5,
+        "tmin_range": 4.0
       },
       "48": {
-        "temp": -3.6,
-        "range": 2.7
+        "tmax": -3.6,
+        "tmax_range": 2.7,
+        "tmin": -10.8,
+        "tmin_range": 5.8
       },
       "72": {
-        "temp": -1.3,
-        "range": 1.6
+        "tmax": -1.3,
+        "tmax_range": 1.6,
+        "tmin": -9.5,
+        "tmin_range": 3.4
       }
     },
     "Kraków": {
       "24": {
-        "temp": -3.6,
-        "range": 3.7
+        "tmax": -3.6,
+        "tmax_range": 3.7,
+        "tmin": -10.9,
+        "tmin_range": 2.5
       },
       "48": {
-        "temp": -2.3,
-        "range": 1.6
+        "tmax": -2.3,
+        "tmax_range": 1.6,
+        "tmin": -12.2,
+        "tmin_range": 5.0
       },
       "72": {
-        "temp": -0.5,
-        "range": 1.9
+        "tmax": -0.5,
+        "tmax_range": 1.9,
+        "tmin": -9.4,
+        "tmin_range": 4.9
       }
     },
     "Rzeszów": {
       "24": {
-        "temp": -2.2,
-        "range": 1.7
+        "tmax": -2.2,
+        "tmax_range": 1.7,
+        "tmin": -9.4,
+        "tmin_range": 2.5
       },
       "48": {
-        "temp": -2.5,
-        "range": 2.2
+        "tmax": -2.5,
+        "tmax_range": 2.2,
+        "tmin": -9.6,
+        "tmin_range": 1.9
       },
       "72": {
-        "temp": 0.2,
-        "range": 1.8
+        "tmax": 0.2,
+        "tmax_range": 1.8,
+        "tmin": -8.6,
+        "tmin_range": 2.7
       }
     },
     "Zakopane": {
       "24": {
-        "temp": -2.5,
-        "range": 3.3
+        "tmax": -2.5,
+        "tmax_range": 3.3,
+        "tmin": -13.0,
+        "tmin_range": 2.6
       },
       "48": {
-        "temp": -1.1,
-        "range": 1.2
+        "tmax": -1.1,
+        "tmax_range": 1.2,
+        "tmin": -11.9,
+        "tmin_range": 5.3
       },
       "72": {
-        "temp": -0.3,
-        "range": 0.7
+        "tmax": -0.3,
+        "tmax_range": 0.7,
+        "tmin": -8.9,
+        "tmin_range": 3.9
       }
     }
   }
