@@ -1,32 +1,32 @@
 {
-  "updated_at": "28.11.2026 21:27",
+  "updated_at": "28.11.2026 21:30",
   "horizons": {
     "24": {
       "date": "29.11.2026",
-      "min_temp": -10.1,
-      "max_temp": -0.6,
+      "min_temp": -10.2,
+      "max_temp": -0.8,
       "avg_spread": 1.7,
       "map_file": "maps/mapa_prognoza_24h.png"
     },
     "48": {
       "date": "30.11.2026",
-      "min_temp": -8.2,
-      "max_temp": 1.6,
+      "min_temp": -8.3,
+      "max_temp": 1.7,
       "avg_spread": 1.6,
       "map_file": "maps/mapa_prognoza_48h.png"
     },
     "72": {
       "date": "01.12.2026",
-      "min_temp": -7.8,
-      "max_temp": 2.4,
-      "avg_spread": 2.0,
+      "min_temp": -7.5,
+      "max_temp": 2.6,
+      "avg_spread": 1.8,
       "map_file": "maps/mapa_prognoza_72h.png"
     }
   },
   "cities": {
     "Gdańsk": {
       "24": {
-        "temp": -4.1,
+        "temp": -4.0,
         "range": 0.8
       },
       "48": {
@@ -34,8 +34,8 @@
         "range": 1.0
       },
       "72": {
-        "temp": -3.3,
-        "range": 1.6
+        "temp": -2.2,
+        "range": 0.5
       }
     },
     "Szczecin": {
@@ -44,12 +44,12 @@
         "range": 1.9
       },
       "48": {
-        "temp": -0.3,
-        "range": 0.2
+        "temp": -0.2,
+        "range": 0.4
       },
       "72": {
-        "temp": 0.3,
-        "range": 0.5
+        "temp": 0.5,
+        "range": 0.8
       }
     },
     "Olsztyn": {
@@ -58,12 +58,12 @@
         "range": 1.0
       },
       "48": {
-        "temp": -4.6,
+        "temp": -4.5,
         "range": 1.4
       },
       "72": {
-        "temp": -4.6,
-        "range": 1.7
+        "temp": -4.2,
+        "range": 1.4
       }
     },
     "Białystok": {
@@ -76,8 +76,8 @@
         "range": 1.3
       },
       "72": {
-        "temp": -5.3,
-        "range": 1.5
+        "temp": -5.1,
+        "range": 1.3
       }
     },
     "Poznań": {
@@ -90,22 +90,22 @@
         "range": 0.9
       },
       "72": {
-        "temp": -3.6,
-        "range": 1.7
+        "temp": -3.3,
+        "range": 1.5
       }
     },
     "Warszawa": {
       "24": {
         "temp": -3.8,
-        "range": 0.9
+        "range": 1.0
       },
       "48": {
         "temp": -3.9,
         "range": 1.2
       },
       "72": {
-        "temp": -4.7,
-        "range": 2.0
+        "temp": -4.0,
+        "range": 1.6
       }
     },
     "Wrocław": {
@@ -114,12 +114,12 @@
         "range": 1.7
       },
       "48": {
-        "temp": -3.3,
-        "range": 1.6
+        "temp": -2.9,
+        "range": 1.4
       },
       "72": {
         "temp": -3.3,
-        "range": 1.4
+        "range": 1.5
       }
     },
     "Lublin": {
@@ -128,12 +128,12 @@
         "range": 0.8
       },
       "48": {
-        "temp": -5.3,
-        "range": 1.5
+        "temp": -5.2,
+        "range": 1.4
       },
       "72": {
-        "temp": -5.2,
-        "range": 2.1
+        "temp": -4.9,
+        "range": 1.7
       }
     },
     "Katowice": {
@@ -143,52 +143,52 @@
       },
       "48": {
         "temp": -7.6,
-        "range": 4.5
+        "range": 4.4
       },
       "72": {
-        "temp": -6.9,
-        "range": 3.1
+        "temp": -6.6,
+        "range": 2.7
       }
     },
     "Kraków": {
       "24": {
         "temp": -7.5,
-        "range": 2.6
+        "range": 2.7
       },
       "48": {
-        "temp": -7.7,
-        "range": 3.1
+        "temp": -7.9,
+        "range": 3.4
       },
       "72": {
-        "temp": -6.5,
+        "temp": -6.7,
         "range": 3.6
       }
     },
     "Rzeszów": {
       "24": {
-        "temp": -5.8,
-        "range": 1.3
-      },
-      "48": {
-        "temp": -6.2,
+        "temp": -5.9,
         "range": 1.4
       },
+      "48": {
+        "temp": -6.1,
+        "range": 1.3
+      },
       "72": {
-        "temp": -5.9,
-        "range": 2.5
+        "temp": -5.5,
+        "range": 2.2
       }
     },
     "Zakopane": {
       "24": {
         "temp": -8.6,
-        "range": 3.5
+        "range": 3.4
       },
       "48": {
-        "temp": -7.3,
-        "range": 3.1
+        "temp": -7.6,
+        "range": 3.3
       },
       "72": {
-        "temp": -5.5,
+        "temp": -6.0,
         "range": 2.6
       }
     }
