@@ -1,0 +1,40 @@
+name: Aktualizacja prognozy pogody
+
+on:
+  schedule:
+    - cron: "30 6 * * *"
+    - cron: "30 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalacja bibliotek
+        run: pip install -r requirements.txt
+
+      - name: Generowanie map i wysylka na Discorda
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PAGES_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+        run: python run_forecast.py
+
+      - name: Publikacja nowych map na GitHub Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/maps docs/latest.json
+          git diff --staged --quiet || git commit -m "Aktualizacja map prognozy"
+          git push
