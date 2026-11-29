@@ -460,78 +460,78 @@ def main():
     print("Zapisano wszystkie 18 map (Tmax + Tmin, 7 dni) oraz docs/latest.json.")
 
     # Wysyłka obu plansz 7-dniowych na wszystkie skonfigurowane Discordy
- webhook_urls = []
- for var_name in ("DISCORD_WEBHOOK_URL", "DISCORD_WEBHOOK_URL_2"):
-     raw_val = os.environ.get(var_name, "")
-     for u in raw_val.replace("\n", ",").split(","):
-         if u.strip():
-             webhook_urls.append(u.strip())
+    webhook_urls = []
+    for var_name in ("DISCORD_WEBHOOK_URL", "DISCORD_WEBHOOK_URL_2"):
+        raw_val = os.environ.get(var_name, "")
+        for u in raw_val.replace("\n", ",").split(","):
+            if u.strip():
+                webhook_urls.append(u.strip())
 
- if webhook_urls:
-     linie_day, linie_night = [], []
-     for idx_d, h in enumerate(dni_lista, start=1):
-         info = meta_json["horizons"][str(h)]
-         d_short = info["date"][:5]
-         linie_day.append(
-             f"• **D+{idx_d} ({d_short}):** `{info['tmax']['min']:+.1f}° .. {info['tmax']['max']:+.1f}°C`  (NWP ±{info['tmax']['avg_spread']/2:.1f}°)"
-         )
-         linie_night.append(
-             f"• **D+{idx_d} ({d_short}):** `{info['tmin']['min']:+.1f}° .. {info['tmin']['max']:+.1f}°C`  (NWP ±{info['tmin']['avg_spread']/2:.1f}°)"
-         )
+    if webhook_urls:
+        linie_day, linie_night = [], []
+        for idx_d, h in enumerate(dni_lista, start=1):
+            info = meta_json["horizons"][str(h)]
+            d_short = info["date"][:5]
+            linie_day.append(
+                f"• **D+{idx_d} ({d_short}):** `{info['tmax']['min']:+.1f}° .. {info['tmax']['max']:+.1f}°C`  (NWP ±{info['tmax']['avg_spread']/2:.1f}°)"
+            )
+            linie_night.append(
+                f"• **D+{idx_d} ({d_short}):** `{info['tmin']['min']:+.1f}° .. {info['tmin']['max']:+.1f}°C`  (NWP ±{info['tmin']['avg_spread']/2:.1f}°)"
+            )
 
-     min_night = min(meta_json["horizons"][str(h)]["tmin"]["min"] for h in dni_lista)
-     max_day   = max(meta_json["horizons"][str(h)]["tmax"]["max"] for h in dni_lista)
+        min_night = min(meta_json["horizons"][str(h)]["tmin"]["min"] for h in dni_lista)
+        max_day   = max(meta_json["horizons"][str(h)]["tmax"]["max"] for h in dni_lista)
 
-     alerty = []
-     if min_night <= -10.0:
-         alerty.append(f"🥶 Silny mróz nocą w nadchodzącym tygodniu (do **{min_night:.1f} °C**)")
-     elif min_night <= 0.0:
-         alerty.append(f"❄️ Nocne przymrozki/mróz w ciągu 7 dni (lokalnie do **{min_night:.1f} °C**)")
-     if max_day >= 30.0:
-         alerty.append(f"🔥 Fala upałów w ciągu 7 dni (lokalnie do **{max_day:.1f} °C**)")
+        alerty = []
+        if min_night <= -10.0:
+            alerty.append(f"🥶 Silny mróz nocą w nadchodzącym tygodniu (do **{min_night:.1f} °C**)")
+        elif min_night <= 0.0:
+            alerty.append(f"❄️ Nocne przymrozki/mróz w ciągu 7 dni (lokalnie do **{min_night:.1f} °C**)")
+        if max_day >= 30.0:
+            alerty.append(f"🔥 Fala upałów w ciągu 7 dni (lokalnie do **{max_day:.1f} °C**)")
 
-     naglowek = "\n".join(alerty) + "\n\n" if alerty else ""
-     pages_url = os.environ.get("PAGES_URL", "").strip()
-     link_str = f"\n\n🌐 **Interaktywny panel (7 dni, Tmax/Tmin):** {pages_url}" if pages_url else ""
+        naglowek = "\n".join(alerty) + "\n\n" if alerty else ""
+        pages_url = os.environ.get("PAGES_URL", "").strip()
+        link_str = f"\n\n🌐 **Interaktywny panel (7 dni, Tmax/Tmin):** {pages_url}" if pages_url else ""
 
-     payload = {
-         "username": "System Pogodowy (Hybryda IMGW 7d)",
-         "embeds": [
-             {
-                 "title": f"☀️ Prognoza w dzień (Tmax) — 7 dni | {czas_str}",
-                 "description": naglowek + "\n".join(linie_day) + link_str,
-                 "color": 0xF97316,
-                 "image": {"url": "attachment://mapa_tmax_7dni.png"},
-             },
-             {
-                 "title": f"🌙 Prognoza w nocy (Tmin) — 7 dni | {czas_str}",
-                 "description": "\n".join(linie_night),
-                 "color": 0x3B82F6,
-                 "image": {"url": "attachment://mapa_tmin_7dni.png"},
-                 "footer": {"text": "LightGBM MOS (IMGW) + ECMWF IFS / GFS / ICON (D+7: E+G)"},
-             },
-         ],
-     }
+        payload = {
+            "username": "System Pogodowy (Hybryda IMGW 7d)",
+            "embeds": [
+                {
+                    "title": f"☀️ Prognoza w dzień (Tmax) — 7 dni | {czas_str}",
+                    "description": naglowek + "\n".join(linie_day) + link_str,
+                    "color": 0xF97316,
+                    "image": {"url": "attachment://mapa_tmax_7dni.png"},
+                },
+                {
+                    "title": f"🌙 Prognoza w nocy (Tmin) — 7 dni | {czas_str}",
+                    "description": "\n".join(linie_night),
+                    "color": 0x3B82F6,
+                    "image": {"url": "attachment://mapa_tmin_7dni.png"},
+                    "footer": {"text": "LightGBM MOS (IMGW) + ECMWF IFS / GFS / ICON (D+7: E+G)"},
+                },
+            ],
+        }
 
-     for i, url in enumerate(webhook_urls, start=1):
-         try:
-             with open(MAPS_DIR / "mapa_tmax_7dni.png", "rb") as f1, open(MAPS_DIR / "mapa_tmin_7dni.png", "rb") as f2:
-                 resp = requests.post(
-                     url,
-                     data={"payload_json": json.dumps(payload)},
-                     files=[
-                         ("files[0]", ("mapa_tmax_7dni.png", f1, "image/png")),
-                         ("files[1]", ("mapa_tmin_7dni.png", f2, "image/png")),
-                     ],
-                     timeout=30,
-                 )
-             print(f"Status wysyłki na Discorda #{i}:", resp.status_code)
-             if resp.status_code not in (200, 204):
-                 print(resp.text[:300])
-         except Exception as e:
-             print(f"Błąd wysyłki na Discorda #{i}:", e)
- else:
-     print("Pominięto Discorda (brak zmiennych DISCORD_WEBHOOK_URL).")
+        for i, url in enumerate(webhook_urls, start=1):
+            try:
+                with open(MAPS_DIR / "mapa_tmax_7dni.png", "rb") as f1, open(MAPS_DIR / "mapa_tmin_7dni.png", "rb") as f2:
+                    resp = requests.post(
+                        url,
+                        data={"payload_json": json.dumps(payload)},
+                        files=[
+                            ("files[0]", ("mapa_tmax_7dni.png", f1, "image/png")),
+                            ("files[1]", ("mapa_tmin_7dni.png", f2, "image/png")),
+                        ],
+                        timeout=30,
+                    )
+                print(f"Status wysyłki na Discorda #{i}:", resp.status_code)
+                if resp.status_code not in (200, 204):
+                    print(resp.text[:300])
+            except Exception as e:
+                print(f"Błąd wysyłki na Discorda #{i}:", e)
+    else:
+        print("Pominięto Discorda (brak zmiennych DISCORD_WEBHOOK_URL).")
 
 
 if __name__ == "__main__":
