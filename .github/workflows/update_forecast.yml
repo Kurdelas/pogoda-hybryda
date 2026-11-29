@@ -2,8 +2,8 @@ name: Aktualizacja prognozy pogody
 
 on:
   schedule:
-    - cron: "30 6 * * *"
-    - cron: "30 18 * * *"
+    - cron: "32 8 * * *"
+    - cron: "32 19 * * *"
   workflow_dispatch:
 
 permissions:
