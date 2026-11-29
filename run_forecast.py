@@ -95,7 +95,7 @@ def pobierz_paczki(punkty_lista, extra_params, chunk_size=33):
                 continue
             if r.status_code == 200:
                 payload = r.json()
-                wyniki.extend([] if isinstance(, dict) else )
+                wyniki.extend([payload] if isinstance(payload, dict) else payload)
                 break
             if r.status_code == 429:
                 print(f"Limit API (429), czekam 65 s (próba {proba})...")
