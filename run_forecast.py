@@ -94,8 +94,8 @@ def pobierz_paczki(punkty_lista, extra_params, chunk_size=33):
                 time.sleep(15)
                 continue
             if r.status_code == 200:
-                payload = r.json()
-                wyniki.extend([payload] if isinstance(payload, dict) else payload)
+                 = r.json()
+                wyniki.extend([] if isinstance(, dict) else )
                 break
             if r.status_code == 429:
                 print(f"Limit API (429), czekam 65 s (próba {proba})...")
@@ -503,20 +503,20 @@ def main():
         link_str = f"\n\n🌐 **Interaktywny panel (7 dni, Tmax/Tmin):** {pages_url}" if pages_url else ""
 
         payload = {
-            "username": "System Pogodowy (Hybryda IMGW 7d)",
+            "username": "Boreash ML",
             "embeds": [
                 {
-                    "title": f"☀️ Prognoza w dzień (Tmax) — 7 dni | {czas_str}",
+                    "title": f"☀️ Boreash ML — Dzień (Tmax) 7 dni | {czas_str}",
                     "description": naglowek + "\n".join(linie_day) + link_str,
                     "color": 0xF97316,
                     "image": {"url": "attachment://mapa_tmax_7dni.png"},
                 },
                 {
-                    "title": f"🌙 Prognoza w nocy (Tmin) — 7 dni | {czas_str}",
+                    "title": f"🌙 Boreash ML — Noc (Tmin) 7 dni | {czas_str}",
                     "description": "\n".join(linie_night),
                     "color": 0x3B82F6,
                     "image": {"url": "attachment://mapa_tmin_7dni.png"},
-                    "footer": {"text": "LightGBM MOS (IMGW) + ECMWF IFS / GFS / ICON (D+7: E+G)"},
+                    "footer": {"text": "Boreash ML | LightGBM MOS (IMGW) + ECMWF / GFS / ICON"},
                 },
             ],
         }
