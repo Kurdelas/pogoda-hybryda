@@ -87,7 +87,12 @@ def pobierz_paczki(punkty_lista, extra_params, chunk_size=33):
             **extra_params,
         }
         for proba in range(1, 6):
-            r = requests.get(url, params=params, timeout=90)
+            try:
+                r = requests.get(url, params=params, timeout=(15, 60))
+            except requests.exceptions.RequestException as e:
+                print(f"Błąd sieci/timeout ({e}), czekam 15 s (próba {proba})...")
+                time.sleep(15)
+                continue
             if r.status_code == 200:
                 payload = r.json()
                 wyniki.extend([payload] if isinstance(payload, dict) else payload)
@@ -95,6 +100,9 @@ def pobierz_paczki(punkty_lista, extra_params, chunk_size=33):
             if r.status_code == 429:
                 print(f"Limit API (429), czekam 65 s (próba {proba})...")
                 time.sleep(65)
+            elif r.status_code >= 500:
+                print(f"Błąd serwera Open-Meteo ({r.status_code}), czekam 15 s (próba {proba})...")
+                time.sleep(15)
             else:
                 r.raise_for_status()
         else:
