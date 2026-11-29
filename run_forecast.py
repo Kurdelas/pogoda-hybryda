@@ -94,7 +94,7 @@ def pobierz_paczki(punkty_lista, extra_params, chunk_size=33):
                 time.sleep(15)
                 continue
             if r.status_code == 200:
-                 = r.json()
+             payload = r.json()
                 wyniki.extend([] if isinstance(, dict) else )
                 break
             if r.status_code == 429:
