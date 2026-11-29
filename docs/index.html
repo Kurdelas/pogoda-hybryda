@@ -3,74 +3,87 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prognoza Tmax i Tmin Polski (Hybryda IMGW)</title>
+  <title>Prognoza 7-dniowa Polski (Hybryda IMGW)</title>
   <style>
     :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --warm:#fb923c; --cool:#60a5fa; --border:#334155; }
     * { box-sizing:border-box; margin:0; padding:0; }
     body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:24px 16px; }
-    .wrap { max-width:1180px; margin:0 auto; }
+    .wrap { max-width:1280px; margin:0 auto; }
     header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
     h1 { font-size:1.45rem; }
     .badge { display:inline-block; background:#0284c7; color:#fff; font-size:0.78rem; padding:3px 8px; border-radius:6px; vertical-align:middle; margin-left:8px; }
     .meta { color:var(--muted); font-size:0.9rem; }
-    .controls { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
-    .mode-switch, .tabs { display:flex; flex-wrap:wrap; gap:8px; }
-    .btn { background:var(--card); color:var(--text); border:1px solid var(--border); padding:10px 16px; border-radius:8px; cursor:pointer; font-weight:600; transition:0.15s; }
+    .controls { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .btn { background:var(--card); color:var(--text); border:1px solid var(--border); padding:9px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:0.9rem; transition:0.15s; }
     .btn:hover { border-color:var(--accent); }
     .btn.active-tmax { background:var(--warm); color:#0f172a; border-color:var(--warm); }
     .btn.active-tmin { background:var(--cool); color:#0f172a; border-color:var(--cool); }
     .btn.active-tab { background:var(--accent); color:#0f172a; border-color:var(--accent); }
     .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:20px; }
     .map-img { width:100%; height:auto; border-radius:8px; display:block; background:#f8fafc; }
-    table { width:100%; border-collapse:collapse; font-size:0.95rem; }
-    th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border); }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:0.9rem; min-width:780px; }
+    th, td { padding:9px 10px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
     th { color:var(--muted); font-weight:600; }
     .t-max { color:#fdba74; font-weight:700; }
     .t-min { color:#93c5fd; font-weight:700; }
-    .sep { color:var(--muted); margin:0 5px; }
-    .spread { color:var(--muted); font-size:0.78rem; display:block; margin-top:2px; }
+    .sep { color:var(--muted); margin:0 4px; }
+    .spread { color:var(--muted); font-size:0.74rem; display:block; margin-top:2px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <h1>🌡️ Prognoza Hybrydowa Polski <span class="badge">Tmax + Tmin | IMGW</span></h1>
+      <h1>🌡️ Prognoza Hybrydowa Polski — 7 dni <span class="badge">Tmax + Tmin | IMGW</span></h1>
       <div class="meta" id="updated">Ładowanie danych...</div>
     </header>
 
     <div class="controls">
-      <div class="mode-switch">
+      <div class="row">
         <button class="btn active-tmax" id="mode-tmax" data-mode="tmax">☀️ Dzień (Tmax)</button>
         <button class="btn" id="mode-tmin" data-mode="tmin">🌙 Noc (Tmin)</button>
       </div>
-      <div class="tabs">
-        <button class="btn active-tab" data-view="3dni">Plansza 3 dni</button>
-        <button class="btn" data-view="24h" id="btn-24">Jutro (+24h)</button>
-        <button class="btn" data-view="48h" id="btn-48">Pojutrze (+48h)</button>
-        <button class="btn" data-view="72h" id="btn-72">Za 3 dni (+72h)</button>
+      <div class="row">
+        <button class="btn active-tab" data-view="7dni">Plansza 7 dni</button>
+        <button class="btn" data-view="3dni">Plansza 3 dni</button>
+        <button class="btn" data-view="24h" id="btn-24">D+1</button>
+        <button class="btn" data-view="48h" id="btn-48">D+2</button>
+        <button class="btn" data-view="72h" id="btn-72">D+3</button>
+        <button class="btn" data-view="96h" id="btn-96">D+4</button>
+        <button class="btn" data-view="120h" id="btn-120">D+5</button>
+        <button class="btn" data-view="144h" id="btn-144">D+6</button>
+        <button class="btn" data-view="168h" id="btn-168">D+7</button>
       </div>
     </div>
 
     <div class="card">
-      <img id="map-view" class="map-img" src="maps/mapa_tmax_3dni.png" alt="Mapa prognozy temperatury">
+      <img id="map-view" class="map-img" src="maps/mapa_tmax_7dni.png" alt="Mapa 7-dniowej prognozy temperatury">
     </div>
 
     <div class="card">
-      <h2 style="font-size:1.1rem; margin-bottom:12px;">Prognoza dla miast: <span class="t-max">Dzień (Tmax)</span> / <span class="t-min">Noc (Tmin)</span></h2>
-      <table>
-        <thead>
-          <tr><th>Miasto</th><th id="th-24">+24h</th><th id="th-48">+48h</th><th id="th-72">+72h</th></tr>
-        </thead>
-        <tbody id="cities-body"></tbody>
-      </table>
+      <h2 style="font-size:1.1rem; margin-bottom:12px;">Prognoza 7-dniowa dla miast: <span class="t-max">Dzień (Tmax)</span> / <span class="t-min">Noc (Tmin)</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Miasto</th>
+              <th id="th-24">+24h</th><th id="th-48">+48h</th><th id="th-72">+72h</th>
+              <th id="th-96">+96h</th><th id="th-120">+120h</th><th id="th-144">+144h</th><th id="th-168">+168h</th>
+            </tr>
+          </thead>
+          <tbody id="cities-body"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
     const bust = Date.now();
     const img = document.getElementById("map-view");
+    const HORIZONS = ["24", "48", "72", "96", "120", "144", "168"];
     let currentMode = "tmax";
-    let currentView = "3dni";
+    let currentView = "7dni";
 
     function updateImage() {
       img.src = `maps/mapa_${currentMode}_${currentView}.png?t=${bust}`;
@@ -100,24 +113,28 @@
         document.getElementById("updated").textContent = "Aktualizacja: " + data.updated_at + " | Silnik: LightGBM MOS (IMGW) + ECMWF / GFS / ICON";
         updateImage();
 
-        ["24", "48", "72"].forEach(h => {
-          const d = data.horizons[h].date;
-          document.getElementById("th-" + h).textContent = `+${h}h (${d})`;
-          document.getElementById("btn-" + h).textContent = `+${h}h (${d})`;
+        HORIZONS.forEach((h, idx) => {
+          const info = data.horizons[h];
+          if (!info) return;
+          const shortDate = info.date.slice(0, 5);
+          document.getElementById("th-" + h).textContent = `D+${idx+1} (${shortDate})`;
+          document.getElementById("btn-" + h).textContent = `D+${idx+1} (${shortDate})`;
         });
 
         const tbody = document.getElementById("cities-body");
         tbody.innerHTML = Object.entries(data.cities).map(([city, vals]) => {
-          const cell = h => {
+          const cells = HORIZONS.map(h => {
             const v = vals[h];
-            return `<span class="t-max">${v.tmax.toFixed(1)}°</span><span class="sep">/</span><span class="t-min">${v.tmin.toFixed(1)}°</span>` +
-                   `<span class="spread">NWP: ±${(v.tmax_range/2).toFixed(1)}° / ±${(v.tmin_range/2).toFixed(1)}°</span>`;
-          };
-          return `<tr><td><strong>${city}</strong></td><td>${cell("24")}</td><td>${cell("48")}</td><td>${cell("72")}</td></tr>`;
+            if (!v || v.tmax === undefined) return "<td>—</td>";
+            return `<td><span class="t-max">${v.tmax.toFixed(1)}°</span><span class="sep">/</span><span class="t-min">${v.tmin.toFixed(1)}°</span>` +
+                   `<span class="spread">±${(v.tmax_range/2).toFixed(1)}° / ±${(v.tmin_range/2).toFixed(1)}°</span></td>`;
+          }).join("");
+          return `<tr><td><strong>${city}</strong></td>${cells}</tr>`;
         }).join("");
       })
-      .catch(() => {
-        document.getElementById("updated").textContent = "Oczekiwanie na pierwsze uruchomienie GitHub Actions...";
+      .catch(err => {
+        console.error(err);
+        document.getElementById("updated").textContent = "Oczekiwanie na uruchomienie GitHub Actions (wersja 7-dniowa)...";
       });
   </script>
 </body>
