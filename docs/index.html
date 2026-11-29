@@ -3,15 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prognoza 7-dniowa Polski (Hybryda IMGW)</title>
+  <title>Boreash ML</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%230b1220'/><stop offset='1' stop-color='%231e293b'/></linearGradient><linearGradient id='ice' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23f8fafc'/><stop offset='0.55' stop-color='%237dd3fc'/><stop offset='1' stop-color='%230284c7'/></linearGradient></defs><rect x='2' y='2' width='60' height='60' rx='14' fill='url(%23bg)' stroke='%2338bdf8' stroke-opacity='0.5' stroke-width='2.5'/><path d='M8 46 Q24 38 36 44 T56 38' fill='none' stroke='%2338bdf8' stroke-opacity='0.25' stroke-width='3' stroke-linecap='round'/><text x='32' y='43' text-anchor='middle' font-family='system-ui,-apple-system,Segoe UI,sans-serif' font-size='32' font-weight='800' letter-spacing='-1.5' fill='url(%23ice)'>Br</text><circle cx='50' cy='15' r='3.5' fill='%2338bdf8'/></svg>">
   <style>
     :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --warm:#fb923c; --cool:#60a5fa; --border:#334155; }
     * { box-sizing:border-box; margin:0; padding:0; }
     body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:24px 16px; }
     .wrap { max-width:1280px; margin:0 auto; }
     header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
-    h1 { font-size:1.45rem; }
-    .badge { display:inline-block; background:#0284c7; color:#fff; font-size:0.78rem; padding:3px 8px; border-radius:6px; vertical-align:middle; margin-left:8px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-logo { width:40px; height:40px; flex-shrink:0; filter:drop-shadow(0 0 10px rgba(56,189,248,0.22)); }
+    .brand-name { font-size:1.6rem; font-weight:800; letter-spacing:-0.03em; color:var(--text); line-height:1; }
+    .brand-name span {
+      background:linear-gradient(135deg, #7dd3fc 0%, #38bdf8 55%, #0284c7 100%);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      background-clip:text;
+      font-weight:900;
+    }
     .meta { color:var(--muted); font-size:0.9rem; }
     .controls { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
     .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -35,7 +44,26 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>🌡️ Prognoza Hybrydowa Polski — 7 dni <span class="badge">Tmax + Tmin | IMGW</span></h1>
+      <div class="brand">
+        <svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="br-bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#0b1220"/>
+              <stop offset="1" stop-color="#1e293b"/>
+            </linearGradient>
+            <linearGradient id="br-ice" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f8fafc"/>
+              <stop offset="0.55" stop-color="#7dd3fc"/>
+              <stop offset="1" stop-color="#0284c7"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#br-bg)" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="2.5"/>
+          <path d="M8 46 Q24 38 36 44 T56 38" fill="none" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="3" stroke-linecap="round"/>
+          <text x="32" y="43" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="32" font-weight="800" letter-spacing="-1.5" fill="url(#br-ice)">Br</text>
+          <circle cx="50" cy="15" r="3.5" fill="#38bdf8"/>
+        </svg>
+        <h1 class="brand-name">Boreash <span>ML</span></h1>
+      </div>
       <div class="meta" id="updated">Ładowanie danych...</div>
     </header>
 
@@ -110,7 +138,7 @@
     fetch("latest.json?t=" + bust)
       .then(r => r.json())
       .then(data => {
-        document.getElementById("updated").textContent = "Aktualizacja: " + data.updated_at + " | Silnik: LightGBM MOS (IMGW) + ECMWF / GFS / ICON";
+        document.getElementById("updated").textContent = "Aktualizacja: " + data.updated_at + " | Boreash ML (IMGW + ECMWF / GFS / ICON)";
         updateImage();
 
         HORIZONS.forEach((h, idx) => {
@@ -134,7 +162,7 @@
       })
       .catch(err => {
         console.error(err);
-        document.getElementById("updated").textContent = "Oczekiwanie na uruchomienie GitHub Actions (wersja 7-dniowa)...";
+        document.getElementById("updated").textContent = "Oczekiwanie na uruchomienie GitHub Actions...";
       });
   </script>
 </body>
