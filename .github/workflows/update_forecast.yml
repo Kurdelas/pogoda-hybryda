@@ -31,6 +31,11 @@ jobs:
           DISCORD_WEBHOOK_URL_2: ${{ secrets.DISCORD_WEBHOOK_URL_2 }}
           PAGES_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
         run: python run_forecast.py
+      - name: Prywatny scorecard skutecznosci
+        continue-on-error: true
+        env:
+          DISCORD_ADMIN_WEBHOOK: ${{ secrets.DISCORD_ADMIN_WEBHOOK }}
+        run: python verify_scorecard.py
 
       - name: Publikacja nowych map na GitHub Pages
         run: |
