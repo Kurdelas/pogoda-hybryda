@@ -20,6 +20,7 @@ import requests
 import shapely
 from matplotlib.colors import LinearSegmentedColormap
 from scipy.interpolate import griddata
+import ensemble_module as ens
 
 DOCS_DIR = Path("docs")
 MAPS_DIR = DOCS_DIR / "maps"
@@ -161,7 +162,7 @@ def main():
     raw_gfs = pobierz_paczki(PUNKTY, {"forecast_days": 9, "hourly": "temperature_2m", "models": "gfs_seamless"})
     print("[4/4] Pobieram ICON (8 dni)...")
     raw_icon = pobierz_paczki(PUNKTY, {"forecast_days": 8, "hourly": "temperature_2m", "models": "icon_seamless"})
-
+    ens_data = ens.pobierz_wiazki_bezpiecznie(PUNKTY, MIASTA, MIASTA_WYKRES)
     nwp_ecmwf = [dzienne_extrema_nwp(x) for x in raw_ecmwf]
     nwp_gfs   = [dzienne_extrema_nwp(x) for x in raw_gfs]
     nwp_icon  = [dzienne_extrema_nwp(x) for x in raw_icon]
@@ -241,7 +242,7 @@ def main():
     halo = [pe.withStroke(linewidth=2.6, foreground="white")]
 
     meta_json = {"updated_at": czas_str, "horizons": {}, "cities": {}}
-
+    hist_rows = []
     tryby = [
         {
             "key": "tmax",
@@ -294,7 +295,8 @@ def main():
                 df_g["icon_minus_ecmwf"] = df_g[f"icon_{key}"] - df_g[f"ecmwf_{key}"]
             else:
                 nwp_cols = [f"ecmwf_{key}", f"gfs_{key}"]
-
+                
+            ens_grid = ens.filtruj_nwp_wiazkami(df_g, key, target_date, lead_days, ens_data, use_icon)
             df_g["nwp_mean"]        = df_g[nwp_cols].mean(axis=1)
             df_g["nwp_std"]         = df_g[nwp_cols].std(axis=1)
             df_g["nwp_range"]       = df_g[nwp_cols].max(axis=1) - df_g[nwp_cols].min(axis=1)
@@ -315,6 +317,7 @@ def main():
                 }
                 for m, (mla, mlo, *_) in MIASTA.items()
             }
+            ens.dopisz_wiersze_historii(hist_rows, dzis, target_date, lead_days, key, MIASTA, pts, df_g, m_vals, ens_grid, use_icon)
             dane_map[h] = {"date": target_date, "Z_t": Z_t, "Z_r": Z_r, "miasta": m_vals, "df": df_g, "use_icon": use_icon}
 
             h_slot = meta_json["horizons"].setdefault(str(h), {"date": target_date.strftime("%d.%m.%Y")})
@@ -466,6 +469,7 @@ def main():
     with open(DOCS_DIR / "latest.json", "w", encoding="utf-8") as f:
         json.dump(meta_json, f, ensure_ascii=False, indent=2)
     print("Zapisano wszystkie 18 map (Tmax + Tmin, 7 dni) oraz docs/latest.json.")
+    ens.zapisz_historie_i_wykres_14d(hist_rows, dzis, ens_data, MAPS_DIR, czas_str)
 
     # Wysyłka obu plansz 7-dniowych na wszystkie skonfigurowane Discordy
     webhook_urls = []
