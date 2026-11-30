@@ -115,9 +115,11 @@
     let currentView = "7dni";
 
     function updateImage() {
-      img.src = `maps/mapa_${currentMode}_${currentView}.png?t=${bust}`;
+      img.src = currentView === "wiazki14"
+        ? `maps/mapa_wiazki_14dni.png?t=${bust}`
+        : `maps/mapa_${currentMode}_${currentView}.png?t=${bust}`;
     }
-
+    
     document.querySelectorAll("[data-mode]").forEach(btn => {
       btn.addEventListener("click", () => {
         currentMode = btn.dataset.mode;
