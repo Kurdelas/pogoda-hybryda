@@ -305,6 +305,13 @@ def main():
             df_g["nwp_vs_today"]    = df_g["nwp_mean"] - df_g[cfg["today_col"]]
 
             df_g["pred_val"] = df_g["nwp_mean"] + booster.predict(df_g[feat_names].astype(float))
+            w_ens = {5: 0.35, 6: 0.55, 7: 0.70}.get(lead_days, 0.0)
+            if w_ens > 0.0 and ens_grid is not None and "med" in ens_grid:
+                med = np.asarray(ens_grid["med"], dtype=float)
+                pred_ml = df_g["pred_val"].to_numpy(dtype=float)
+                df_g["pred_val"] = np.where(np.isfinite(med), (1.0 - w_ens) * pred_ml + w_ens * med, pred_ml)
+                shift = float(np.nanmean(df_g["pred_val"].to_numpy(dtype=float) - pred_ml))
+                print(f"  [Blend wiązek] D+{lead_days} {key.upper()}: waga ens_med={int(w_ens*100)}%, korekta śr. {shift:+.2f}°C")
 
             pts = np.column_stack([df_g["lon"].values, df_g["lat"].values])
             Z_t = np.where(maska_pl, griddata(pts, df_g["pred_val"].values, (LON, LAT), method="cubic"), np.nan)
